@@ -218,6 +218,14 @@ button { cursor: pointer; }
   background: linear-gradient(90deg, #746cff, #4f46e5);
   transition: width .18s;
 }
+.progress-bar.is-indeterminate {
+  width: 35%;
+  animation: progress-loading 1.4s ease-in-out infinite;
+}
+@keyframes progress-loading {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(310%); }
+}
 
 .actions {
   min-height: 58px;
@@ -265,6 +273,13 @@ button { cursor: pointer; }
   text-align: center;
   font-size: 14px;
 }
+.license-note {
+  margin: 10px 0 0;
+  color: #98a2b3;
+  text-align: center;
+  font-size: 12px;
+}
+.license-note a { color: inherit; }
 
 @media (max-width: 680px) {
   .topbar { height: 58px; }

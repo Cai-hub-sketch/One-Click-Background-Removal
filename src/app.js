@@ -25,6 +25,7 @@ let isModelReady = false;
 let modelReadyPromise = null;
 
 const processingConfig = {
+  publicPath: new URL(`${import.meta.env.BASE_URL}background-removal-data/dist/`, window.location.href).href,
   model: "isnet_quint8",
   device: "cpu",
   progress: setProgress,
@@ -41,16 +42,17 @@ function setLoading(isLoading) {
 
 function setProgress(key, current, total) {
   const percent = total ? Math.min(100, Math.round((current / total) * 100)) : 0;
-  const label = key === "fetch:model" || key === "fetch:wasm"
-    ? `正在下载 AI 资源 ${percent}%`
+  const label = key.startsWith("fetch:")
+    ? `正在加载模型资源 ${percent}%`
     : key === "compute:inference"
       ? `正在分析图片 ${percent}%`
       : `处理中 ${percent}%`;
   if (!isProcessing) {
-    if (key.startsWith("fetch:")) statusMessage.textContent = `${label}（首次加载可能需要一些时间）`;
+    if (key.startsWith("fetch:")) statusMessage.textContent = `${label}（首次约 57 MB，后续使用缓存）`;
     return;
   }
 
+  progressBar.classList.remove("is-indeterminate");
   progressBar.style.width = `${percent}%`;
   progressText.textContent = label;
 }
@@ -103,9 +105,10 @@ async function processImage() {
   if (!sourceFile) return;
   clearResult();
   setLoading(true);
-  loadingTitle.textContent = "正在加载 AI 模型";
+  loadingTitle.textContent = "正在准备本地 AI 模型";
   progressBar.style.width = "0%";
-  progressText.textContent = "准备中…";
+  progressBar.classList.add("is-indeterminate");
+  progressText.textContent = "首次加载约 57 MB，完成后会缓存…";
 
   try {
     await ensureModelReady();
@@ -175,9 +178,9 @@ downloadButton.addEventListener("click", () => {
 
 ensureModelReady()
   .then(() => {
-    if (!sourceFile && !isProcessing) statusMessage.textContent = "AI 模型已就绪。";
+    if (!sourceFile && !isProcessing) statusMessage.textContent = "本地 AI 模型已就绪。";
   })
   .catch((error) => {
     console.error("Background removal model preload failed:", error);
-    if (!isProcessing) statusMessage.textContent = "模型预加载失败，点击「开始抠图」时会重新尝试。";
+    if (!isProcessing) statusMessage.textContent = "本地模型加载失败，请刷新页面重试。";
   });
