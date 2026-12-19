@@ -1,4 +1,4 @@
-import { removeBackground } from "@imgly/background-removal";
+import { preload, removeBackground } from "@imgly/background-removal";
 import "./styles.css";
 
 const dropZone = document.querySelector("#dropZone");
@@ -20,8 +20,19 @@ const statusMessage = document.querySelector("#statusMessage");
 let sourceFile = null;
 let resultUrl = null;
 let originalUrl = null;
+let isProcessing = false;
+let isModelReady = false;
+let modelReadyPromise = null;
+
+const processingConfig = {
+  model: "isnet_quint8",
+  device: "cpu",
+  progress: setProgress,
+  output: { format: "image/png", quality: 1 }
+};
 
 function setLoading(isLoading) {
+  isProcessing = isLoading;
   loadingOverlay.hidden = !isLoading;
   processButton.disabled = isLoading || !sourceFile;
   downloadButton.disabled = isLoading || !resultUrl;
@@ -30,12 +41,32 @@ function setLoading(isLoading) {
 
 function setProgress(key, current, total) {
   const percent = total ? Math.min(100, Math.round((current / total) * 100)) : 0;
-  progressBar.style.width = `${percent}%`;
-  progressText.textContent = key === "fetch:model"
-    ? `下载模型 ${percent}%`
+  const label = key === "fetch:model" || key === "fetch:wasm"
+    ? `正在下载 AI 资源 ${percent}%`
     : key === "compute:inference"
       ? `正在分析图片 ${percent}%`
       : `处理中 ${percent}%`;
+  if (!isProcessing) {
+    if (key.startsWith("fetch:")) statusMessage.textContent = `${label}（首次加载可能需要一些时间）`;
+    return;
+  }
+
+  progressBar.style.width = `${percent}%`;
+  progressText.textContent = label;
+}
+
+function ensureModelReady() {
+  if (!modelReadyPromise) {
+    modelReadyPromise = preload(processingConfig)
+      .then(() => {
+        isModelReady = true;
+      })
+      .catch((error) => {
+        modelReadyPromise = null;
+        throw error;
+      });
+  }
+  return modelReadyPromise;
 }
 
 function clearResult() {
@@ -65,7 +96,7 @@ function selectFile(file) {
   previewState.hidden = false;
   processButton.disabled = false;
   resetButton.hidden = false;
-  statusMessage.textContent = "";
+  statusMessage.textContent = isModelReady ? "" : "正在后台准备 AI 模型，选好图片后即可开始。";
 }
 
 async function processImage() {
@@ -77,12 +108,8 @@ async function processImage() {
   progressText.textContent = "准备中…";
 
   try {
-    const blob = await removeBackground(sourceFile, {
-      model: "isnet_quint8",
-      device: "cpu",
-      progress: setProgress,
-      output: { format: "image/png", quality: 1 }
-    });
+    await ensureModelReady();
+    const blob = await removeBackground(sourceFile, processingConfig);
     resultUrl = URL.createObjectURL(blob);
     resultPreview.src = resultUrl;
     statusMessage.textContent = "抠图完成！";
@@ -145,3 +172,12 @@ downloadButton.addEventListener("click", () => {
   link.download = `${baseName}-transparent.png`;
   link.click();
 });
+
+ensureModelReady()
+  .then(() => {
+    if (!sourceFile && !isProcessing) statusMessage.textContent = "AI 模型已就绪。";
+  })
+  .catch((error) => {
+    console.error("Background removal model preload failed:", error);
+    if (!isProcessing) statusMessage.textContent = "模型预加载失败，点击「开始抠图」时会重新尝试。";
+  });
