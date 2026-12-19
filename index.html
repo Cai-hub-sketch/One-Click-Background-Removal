@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="在浏览器中一键移除图片背景" />
+    <meta name="description" content="快速在线移除图片背景" />
     <title>一键抠图</title>
   </head>
   <body>
@@ -18,7 +18,7 @@
 
       <section class="hero">
         <h1>一键去除图片背景</h1>
-        <p>上传图片，AI 在浏览器中自动处理，图片不会上传到服务器。</p>
+        <p>上传图片，由本项目的 AI 服务快速处理；图片仅在内存中处理，不会保存。</p>
 
         <div class="workspace">
           <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="选择图片">
@@ -51,7 +51,7 @@
 
             <div id="loadingOverlay" class="loading-overlay" hidden>
               <div class="spinner"></div>
-              <strong id="loadingTitle">正在加载模型</strong>
+              <strong id="loadingTitle">正在处理图片</strong>
               <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
               <span id="progressText">准备中…</span>
             </div>
@@ -68,7 +68,7 @@
         </div>
 
         <p id="statusMessage" class="status-message" role="status" aria-live="polite"></p>
-        <p class="license-note">图片和模型均在浏览器本地处理 · <a href="./background-removal-data/LICENSE.md">模型许可</a></p>
+        <p class="license-note">图片会发送到本站后端处理，完成后不保存 · <a href="./background-removal-data/LICENSE.md">模型许可</a></p>
       </section>
     </main>
     <script type="module" src="/src/app.js"></script>

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "serve": "npm run build && python server.py"
   },
   "repository": {
     "type": "git",
@@ -21,7 +22,6 @@
   },
   "homepage": "https://github.com/Cai-hub-sketch/One-Click-Background-Removal#readme",
   "dependencies": {
-    "@imgly/background-removal": "^1.7.0",
     "vite": "^8.4.4"
   }
 }

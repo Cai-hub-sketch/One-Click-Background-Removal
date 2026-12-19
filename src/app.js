@@ -1,4 +1,3 @@
-import { preload, removeBackground } from "@imgly/background-removal";
 import "./styles.css";
 
 const dropZone = document.querySelector("#dropZone");
@@ -20,55 +19,13 @@ const statusMessage = document.querySelector("#statusMessage");
 let sourceFile = null;
 let resultUrl = null;
 let originalUrl = null;
-let isProcessing = false;
-let isModelReady = false;
-let modelReadyPromise = null;
-
-const processingConfig = {
-  publicPath: new URL(`${import.meta.env.BASE_URL}background-removal-data/dist/`, window.location.href).href,
-  model: "isnet_quint8",
-  device: "cpu",
-  progress: setProgress,
-  output: { format: "image/png", quality: 1 }
-};
 
 function setLoading(isLoading) {
-  isProcessing = isLoading;
   loadingOverlay.hidden = !isLoading;
   processButton.disabled = isLoading || !sourceFile;
   downloadButton.disabled = isLoading || !resultUrl;
   dropZone.classList.toggle("is-processing", isLoading);
-}
-
-function setProgress(key, current, total) {
-  const percent = total ? Math.min(100, Math.round((current / total) * 100)) : 0;
-  const label = key.startsWith("fetch:")
-    ? `正在加载模型资源 ${percent}%`
-    : key === "compute:inference"
-      ? `正在分析图片 ${percent}%`
-      : `处理中 ${percent}%`;
-  if (!isProcessing) {
-    if (key.startsWith("fetch:")) statusMessage.textContent = `${label}（首次约 57 MB，后续使用缓存）`;
-    return;
-  }
-
-  progressBar.classList.remove("is-indeterminate");
-  progressBar.style.width = `${percent}%`;
-  progressText.textContent = label;
-}
-
-function ensureModelReady() {
-  if (!modelReadyPromise) {
-    modelReadyPromise = preload(processingConfig)
-      .then(() => {
-        isModelReady = true;
-      })
-      .catch((error) => {
-        modelReadyPromise = null;
-        throw error;
-      });
-  }
-  return modelReadyPromise;
+  if (!isLoading) progressBar.classList.remove("is-indeterminate");
 }
 
 function clearResult() {
@@ -80,8 +37,8 @@ function clearResult() {
 }
 
 function selectFile(file) {
-  if (!file || !file.type.startsWith("image/")) {
-    statusMessage.textContent = "请选择有效的图片文件。";
+  if (!file || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+    statusMessage.textContent = "请选择 PNG、JPG 或 WebP 图片。";
     return;
   }
   if (file.size > 25 * 1024 * 1024) {
@@ -98,27 +55,89 @@ function selectFile(file) {
   previewState.hidden = false;
   processButton.disabled = false;
   resetButton.hidden = false;
-  statusMessage.textContent = isModelReady ? "" : "正在后台准备 AI 模型，选好图片后即可开始。";
+  statusMessage.textContent = "";
+}
+
+function setProgress(percent, label, indeterminate = false) {
+  progressText.textContent = label;
+  progressBar.classList.toggle("is-indeterminate", indeterminate);
+  if (!indeterminate) progressBar.style.width = `${percent}%`;
+}
+
+function removeBackgroundOnServer(file) {
+  return new Promise((resolve, reject) => {
+    const formData = new FormData();
+    formData.append("file", file, file.name);
+
+    const request = new XMLHttpRequest();
+    request.open("POST", "/api/remove-background");
+    request.responseType = "blob";
+    request.timeout = 120_000;
+
+    request.upload.addEventListener("progress", (event) => {
+      if (!event.lengthComputable) return;
+      const percent = Math.round((event.loaded / event.total) * 55);
+      setProgress(percent, `正在上传图片 ${Math.round((event.loaded / event.total) * 100)}%`);
+    });
+
+    request.upload.addEventListener("load", () => {
+      setProgress(55, "服务器正在处理图片…", true);
+    });
+
+    request.addEventListener("progress", (event) => {
+      if (!event.lengthComputable || request.status < 200 || request.status >= 300) return;
+      const percent = 55 + Math.round((event.loaded / event.total) * 45);
+      setProgress(percent, "正在接收抠图结果…");
+    });
+
+    request.addEventListener("load", async () => {
+      if (request.status >= 200 && request.status < 300) {
+        resolve(request.response);
+        return;
+      }
+
+      let message = `服务器请求失败（${request.status}）`;
+      try {
+        const body = JSON.parse(await request.response.text());
+        if (typeof body.detail === "string") message = body.detail;
+      } catch {
+        // Keep the HTTP status message when the server does not return JSON.
+      }
+      reject(new Error(message));
+    });
+    request.addEventListener("error", () => {
+      reject(new Error("无法连接抠图服务，请确认后端服务正在运行。"));
+    });
+    request.addEventListener("timeout", () => {
+      reject(new Error("处理超时，请稍后重试。"));
+    });
+    request.addEventListener("abort", () => {
+      reject(new Error("处理已取消。"));
+    });
+
+    request.send(formData);
+  });
 }
 
 async function processImage() {
   if (!sourceFile) return;
   clearResult();
   setLoading(true);
-  loadingTitle.textContent = "正在准备本地 AI 模型";
+  loadingTitle.textContent = "正在快速处理图片";
   progressBar.style.width = "0%";
-  progressBar.classList.add("is-indeterminate");
-  progressText.textContent = "首次加载约 57 MB，完成后会缓存…";
+  setProgress(0, "正在连接抠图服务…", true);
 
   try {
-    await ensureModelReady();
-    const blob = await removeBackground(sourceFile, processingConfig);
+    const blob = await removeBackgroundOnServer(sourceFile);
+    if (!blob.type.startsWith("image/")) {
+      throw new Error("服务返回了无效的图片结果，请重试。");
+    }
     resultUrl = URL.createObjectURL(blob);
     resultPreview.src = resultUrl;
     statusMessage.textContent = "抠图完成！";
   } catch (error) {
     console.error(error);
-    statusMessage.textContent = "处理失败，请刷新页面或尝试较小的图片。";
+    statusMessage.textContent = error.message || "处理失败，请重试。";
   } finally {
     setLoading(false);
   }
@@ -175,12 +194,3 @@ downloadButton.addEventListener("click", () => {
   link.download = `${baseName}-transparent.png`;
   link.click();
 });
-
-ensureModelReady()
-  .then(() => {
-    if (!sourceFile && !isProcessing) statusMessage.textContent = "本地 AI 模型已就绪。";
-  })
-  .catch((error) => {
-    console.error("Background removal model preload failed:", error);
-    if (!isProcessing) statusMessage.textContent = "本地模型加载失败，请刷新页面重试。";
-  });
