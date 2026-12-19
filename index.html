@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="在浏览器中一键移除图片背景" />
+    <title>一键抠图</title>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">一</div>
+          <span>一键抠图</span>
+        </div>
+        <a class="github-link" href="https://github.com/Cai-hub-sketch/One-Click-Background-Removal" target="_blank" rel="noreferrer">GitHub</a>
+      </header>
+
+      <section class="hero">
+        <h1>一键去除图片背景</h1>
+        <p>上传图片，AI 在浏览器中自动处理，图片不会上传到服务器。</p>
+
+        <div class="workspace">
+          <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="选择图片">
+            <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            <div id="emptyState" class="empty-state">
+              <div class="upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" /></svg>
+              </div>
+              <strong>拖放图片到这里</strong>
+              <span>或点击选择 PNG、JPG 或 WebP</span>
+              <button id="chooseButton" type="button" class="secondary-button">选择图片</button>
+            </div>
+
+            <div id="previewState" class="preview-state" hidden>
+              <div class="preview-grid">
+                <figure>
+                  <figcaption>原图</figcaption>
+                  <div class="image-frame">
+                    <img id="originalPreview" alt="原图预览" />
+                  </div>
+                </figure>
+                <figure>
+                  <figcaption>效果</figcaption>
+                  <div class="image-frame checkerboard">
+                    <img id="resultPreview" alt="抠图结果预览" />
+                  </div>
+                </figure>
+              </div>
+            </div>
+
+            <div id="loadingOverlay" class="loading-overlay" hidden>
+              <div class="spinner"></div>
+              <strong id="loadingTitle">正在加载模型</strong>
+              <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+              <span id="progressText">准备中…</span>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="processButton" type="button" class="primary-button" disabled>开始抠图</button>
+            <button id="downloadButton" type="button" class="download-button" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14" /></svg>
+              下载 PNG
+            </button>
+            <button id="resetButton" type="button" class="text-button" hidden>重新选择</button>
+          </div>
+        </div>
+
+        <p id="statusMessage" class="status-message" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+    <script type="module" src="/src/app.js"></script>
+  </body>
+</html>

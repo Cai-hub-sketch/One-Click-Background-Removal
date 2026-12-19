@@ -1,0 +1,27 @@
+{
+  "name": "one-click-background-removal",
+  "version": "1.0.0",
+  "description": "一键抠图软件",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cai-hub-sketch/One-Click-Background-Removal.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Cai-hub-sketch/One-Click-Background-Removal/issues"
+  },
+  "homepage": "https://github.com/Cai-hub-sketch/One-Click-Background-Removal#readme",
+  "dependencies": {
+    "@imgly/background-removal": "^1.7.0",
+    "vite": "^8.4.4"
+  }
+}
